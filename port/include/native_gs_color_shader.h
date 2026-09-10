@@ -4,7 +4,8 @@
 #define GS_NATIVE_GS_COLOR_SHADER R"(
 float4 GsResolveTextureAlpha(float4 texel, uint mode)
 {
-	if (mode == 2) texel.a *= 0.5;
+	/* Render targets hold the raw GS alpha byte, same as uploaded
+	   textures, so nothing to rescale on the way back in. */
 	return texel;
 }
 float4 GsModulate(float4 texel, float4 vertex)

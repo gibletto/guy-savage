@@ -14,7 +14,7 @@ PixelInput VSMain(VertexInput input)
 		FogParameters.z) : 0.0;
 	return output;
 }
-float4 PSMain(PixelInput input) : SV_Target
+PixelOutput PSMain(PixelInput input)
 {
 	ApplyGsScanMask(input);
 	if (FilterDepthTest != 0u)
@@ -48,8 +48,8 @@ float4 PSMain(PixelInput input) : SV_Target
 			int2(width - 1, height - 1));
 		float sourceDepth = DirectTexture.Load(int3(sourceLocation, 0)).r;
 		uint depth = GsFilterPackDepth(sourceDepth);
-		return float4(float3(depth & 255, (depth >> 8) & 255,
-			(depth >> 16) & 255) / 255.0, 128.0 / 255.0);
+		return GsFinishPixel(float4(float3(depth & 255, (depth >> 8) & 255,
+			(depth >> 16) & 255) / 255.0, 128.0 / 255.0));
 	}
 	float4 result = input.color;
 	if (UseTexture != 0.0)
@@ -88,7 +88,5 @@ float4 PSMain(PixelInput input) : SV_Target
 	}
 	if (SourceContribution != 0) result.rgb = GsSourceContribution(result.rgb,
 		result.a, SourceContribution);
-	/* TEST uses raw alpha; only the subsequent blend consumes alpha/128. */
-	result.a *= 2.0;
-	return result;
+	return GsFinishPixel(result);
 }

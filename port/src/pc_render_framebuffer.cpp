@@ -42,6 +42,14 @@ namespace gs::render
 			dev.backWidth, width, 512 );
 		resource.physicalHeight = ScaleFramebufferDimension(
 			dev.backHeight, height, 448 );
+		/* Diagnostic: GS_FILTER_NATIVE_RES keeps the screen filter's two
+		   bloom surfaces at 256x224 instead of scaling with the window. */
+		if( GS_Environment( "GS_FILTER_NATIVE_RES" ) != nullptr &&
+			( surface == GS_NATIVE_FRAMEBUFFER_FILTER_0 ||
+			  surface == GS_NATIVE_FRAMEBUFFER_FILTER_1 ) ){
+			resource.physicalWidth = width;
+			resource.physicalHeight = height;
+		}
 		D3D11_TEXTURE2D_DESC description{};
 		description.Width = resource.physicalWidth;
 		description.Height = resource.physicalHeight;

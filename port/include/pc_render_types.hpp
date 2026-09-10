@@ -282,7 +282,8 @@ namespace gs::render
 		unsigned int physicalHeight;
 		unsigned int filterDepthTest;
 		unsigned int filterDepthFunction;
-		unsigned int filterDepthPadding[ 2 ];
+		float glowBoost;
+		unsigned int evmLightMode;
 	};
 
 	static_assert( sizeof( DirectShaderConstants ) == 112 );

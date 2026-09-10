@@ -28,7 +28,8 @@ cbuffer DirectConstants : register(b0)
 	uint PhysicalHeight;
 	uint FilterDepthTest;
 	uint FilterDepthFunction;
-	uint2 FilterDepthPadding;
+	float GlowBoost;
+	uint EvmLightMode;
 };
 Texture2D DirectTexture : register(t0);
 Texture2D FilterDepthTexture : register(t1);
@@ -47,6 +48,22 @@ struct PixelInput
 	float4 color : COLOR0;
 	float fog : TEXCOORD1;
 };
+/* The target keeps the raw GS alpha byte, because the screen filter reads
+   it back as a glow mask (ATST >= 0xa0 picks out the wolf's hair, hands and
+   chains).  Only the blender wants alpha/128, so that scaled copy rides on
+   the second output and the blend state names it through SRC1_ALPHA. */
+struct PixelOutput
+{
+	float4 color : SV_Target0;
+	float4 blendAlpha : SV_Target1;
+};
+PixelOutput GsFinishPixel(float4 result)
+{
+	PixelOutput output;
+	output.color = result;
+	output.blendAlpha = float4(0.0, 0.0, 0.0, saturate(result.a * 2.0));
+	return output;
+}
 void ApplyGsScanMask(PixelInput input)
 {
 	if (ScanMask != 0u)

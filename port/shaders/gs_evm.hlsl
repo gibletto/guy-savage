@@ -66,8 +66,13 @@ PixelInput EvmVSMain(EvmVertexInput input)
 	float2 sourceUv = mappedUv * EvmTexelOrigin.zw;
 	output.uv = (sourceUv - EvmTexelOrigin.xy) / EvmTexelSize.xy;
 	float4 normalWeight = mul(float4(worldNormal, 0.0), EvmLightDirection);
-	normalWeight.xyz = max(normalWeight.xyz, 0.0);
-	float4 lit = mul(float4(normalWeight.xyz, 1.0), EvmLightColor);
+	normalWeight = max(normalWeight, 0.0);
+	/* Experiment (GS_EVM_4TH_WEIGHT): the PS2 VU1 lights with all four
+	   direction columns; column 3 is the camera-relative EFG vector, so
+	   colour row 3 is a view-dependent term rather than flat ambient.
+	   By default the port forces that weight to 1. */
+	float4 lit = mul(float4(normalWeight.xyz,
+		EvmLightMode == 1u ? normalWeight.w : 1.0), EvmLightColor);
 	/* mwtrans4 applies minii.xyz against I=255 before ftoi4 and the GS
 	   texture-function stage.  Clamping only after texture modulation lets
 	   overbright vertices bleach the authored toon ramp. */
@@ -75,7 +80,10 @@ PixelInput EvmVSMain(EvmVertexInput input)
 	/* EVM lighting lands in the PS2 0..128 colour range.
 	   Textured vertices divide by 128; only the untextured permutation
 	   applies the extra 128/255 conversion. */
-	output.color = float4(lit.rgb / (UseTexture != 0.0 ? 128.0 : 255.0),
+	/* Diagnostic overbright dial (GS_GLOW_BOOST / hotkey): scales after the
+	   /128 so extra range pushes warm colours toward white, not just the clamp. */
+	float glowBoost = GlowBoost > 0.0 ? GlowBoost : 1.0;
+	output.color = float4(lit.rgb / (UseTexture != 0.0 ? 128.0 : 255.0) * glowBoost,
 		EvmPolyAlpha.x);
 	float fogAmount = saturate(output.position.w * FogParameters.x + FogParameters.y);
 	output.fog = UseFog != 0 ? max(min(fogAmount, FogParameters.w), FogParameters.z) : 0.0;
@@ -86,13 +94,31 @@ PixelInput EvmVSMain(EvmVertexInput input)
    modulation, then applies the PS2 alpha x2 exactly once.  Keeping this
    separate matters because the ordinary direct path also applies its own
    post-TFX GS alpha normalization. */
-float4 EvmPSMain(PixelInput input) : SV_Target
+PixelOutput EvmPSMain(PixelInput input)
 {
 	ApplyGsScanMask(input);
 	float4 result = input.color;
 	if (UseTexture != 0.0)
 	{
-		result = DirectTexture.Sample(DirectSampler, input.uv) * input.color;
+		float4 texel = DirectTexture.Sample(DirectSampler, input.uv);
+		result = texel * input.color;
+		/* Experiment (GS_EVM_TFX): honour the material's GS texture function
+		   like the direct path does.  input.color.rgb is already lit/128, so
+		   HIGHLIGHT adds the vertex alpha (Av/255) without the direct path's x2. */
+		if ((EvmLightMode & 2u) != 0u)
+		{
+			if (TextureFunction == 1)
+			{
+				result.rgb = texel.rgb;
+			}
+			else if (TextureFunction >= 2)
+			{
+				result.rgb = saturate(texel.rgb * input.color.rgb +
+					input.color.a * (128.0 / 255.0));
+				result.a = TextureFunction == 2 ?
+					saturate(texel.a + input.color.a) : texel.a;
+			}
+		}
 		if (EvmPolyAlpha.w != 0.0)
 		{
 			result = DirectTexture.Sample(DirectSampler, input.uv);
@@ -117,6 +143,5 @@ float4 EvmPSMain(PixelInput input) : SV_Target
 		if ((AlphaSelection == 1 && !passes) ||
 			(AlphaSelection == 2 && passes)) discard;
 	}
-	result.a *= 2.0;
-	return result;
+	return GsFinishPixel(result);
 }

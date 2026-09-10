@@ -403,12 +403,28 @@ namespace gs::render
 						fogParameters[ 2 ], fogParameters[ 3 ] },
 					.useFog = 1u,
 					.scanMask = scanMask,
-					.physicalHeight = physicalHeight
+					.physicalHeight = physicalHeight,
+					.glowBoost = diag.glowBoost,
+					.evmLightMode = diag.evmLightMode
 				};
 				SetDirectConstants( constants );
 				if( !SetDirectBlend( blendPass, alphaRegister, passIndex,
 					blend.fixed_factor, testPass.write_color != 0,
 					testPass.write_alpha != 0 ) ) return false;
+				if( GS_Environment( "GS_TRACE_EVM_BLEND" ) != nullptr &&
+					( diag.traceEvmFrame == nullptr || ACT_FrameCount ==
+						static_cast<unsigned int>( std::strtoul(
+							diag.traceEvmFrame, nullptr, 0 ) ) ) ){
+					std::fprintf( stderr,
+						"[evm-pass] frame=%u pass=%u/%u tfx=%u talpha=%u en=%u cs=%u cd=%u cop=%u white=%u alpha=%016llx verts=%u\n",
+						ACT_FrameCount, passIndex, blend.pass_count,
+						static_cast<unsigned int>( ( passTex0 >> 35u ) & 3u ),
+						static_cast<unsigned int>( ( passTex0 >> 34u ) & 1u ),
+						blendPass.enabled, blendPass.color_source,
+						blendPass.color_destination, blendPass.color_operation,
+						blendPass.force_rgb_white,
+						static_cast<unsigned long long>( alphaRegister ), drawIndexCount );
+				}
 				dev.context->DrawIndexed( drawIndexCount, rangeFirstIndex, 0 );
 			}
 		}
@@ -488,6 +504,17 @@ namespace gs::render
 				sizeof( local.lightDirection ) );
 			std::memcpy( local.lightColor, evm.evmLocalState.light_col,
 				sizeof( local.lightColor ) );
+			if( GS_Environment( "GS_TRACE_EVM_LIGHTCOL" ) != nullptr ){
+				float const ( *lc )[ 4 ] = evm.evmLocalState.light_col;
+				std::fprintf( stderr,
+					"[evm-lightcol] frame=%u model=%u colour=(%.1f,%.1f,%.1f) "
+					"row1=(%.1f,%.1f,%.1f) row2=(%.1f,%.1f,%.1f) ambient=(%.1f,%.1f,%.1f)\n",
+					ACT_FrameCount, packet->model_handle,
+					lc[ 0 ][ 0 ], lc[ 0 ][ 1 ], lc[ 0 ][ 2 ],
+					lc[ 1 ][ 0 ], lc[ 1 ][ 1 ], lc[ 1 ][ 2 ],
+					lc[ 2 ][ 0 ], lc[ 2 ][ 1 ], lc[ 2 ][ 2 ],
+					lc[ 3 ][ 0 ], lc[ 3 ][ 1 ], lc[ 3 ][ 2 ] );
+			}
 			dev.context->UpdateSubresource( evm.evmLocalConstants, 0, nullptr,
 				&local, 0, 0 );
 		}

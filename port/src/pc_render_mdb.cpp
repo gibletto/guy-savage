@@ -221,6 +221,17 @@ namespace gs::render
 			sizeof( constants.lightDirection ) );
 		std::memcpy( constants.lightColor, mdb.mdbLocalState.light_col,
 			sizeof( constants.lightColor ) );
+		if( GS_Environment( "GS_TRACE_EVM_LIGHTCOL" ) != nullptr ){
+			float const ( *lc )[ 4 ] = mdb.mdbLocalState.light_col;
+			std::fprintf( stderr,
+				"[mdb-lightcol] frame=%u colour=(%.1f,%.1f,%.1f) "
+				"row1=(%.1f,%.1f,%.1f) row2=(%.1f,%.1f,%.1f) ambient=(%.1f,%.1f,%.1f)\n",
+				ACT_FrameCount,
+				lc[ 0 ][ 0 ], lc[ 0 ][ 1 ], lc[ 0 ][ 2 ],
+				lc[ 1 ][ 0 ], lc[ 1 ][ 1 ], lc[ 1 ][ 2 ],
+				lc[ 2 ][ 0 ], lc[ 2 ][ 1 ], lc[ 2 ][ 2 ],
+				lc[ 3 ][ 0 ], lc[ 3 ][ 1 ], lc[ 3 ][ 2 ] );
+		}
 		constants.uvTransform[ 0 ] = passTexture.u_offset;
 		constants.uvTransform[ 1 ] = passTexture.v_offset;
 		constants.uvTransform[ 2 ] = passTexture.u_scale;

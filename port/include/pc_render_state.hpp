@@ -243,6 +243,18 @@ namespace gs::render
 			"GS_TRACE_COMMAND_TIMING" ) != nullptr;
 		bool traceEvmEnabled = GS_Environment( "GS_TRACE_EVM" ) != nullptr;
 		char const *traceEvmFrame = GS_Environment( "GS_TRACE_EVM_FRAME" );
+		/* Character overbright dial: GS_GLOW_BOOST env, cycled live with G. */
+		float glowBoost = []() {
+			char const *value = GS_Environment( "GS_GLOW_BOOST" );
+			if( value == nullptr || value[ 0 ] == '\0' ) return 1.0F;
+			float const parsed = static_cast<float>( std::strtod( value, nullptr ) );
+			return parsed > 0.0F ? parsed : 1.0F;
+		}();
+		/* Experiment: light EVM models with all four PS2 light columns
+		   (column 3 = camera-relative EFG) instead of forcing weight 4 to 1. */
+		unsigned int evmLightMode =
+			( GS_Environment( "GS_EVM_4TH_WEIGHT" ) != nullptr ? 1u : 0u ) |
+			( GS_Environment( "GS_EVM_TFX" ) != nullptr ? 2u : 0u );
 		char const *traceEvmColorModel = GS_Environment(
 			"GS_TRACE_EVM_COLOR_MODEL" );
 		char const *traceSmapOwnerFrame = GS_Environment(

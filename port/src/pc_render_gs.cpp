@@ -68,9 +68,11 @@ namespace gs::render
 		switch( factor ){
 		case GS_NATIVE_BLEND_ZERO: return D3D11_BLEND_ZERO;
 		case GS_NATIVE_BLEND_ONE: return D3D11_BLEND_ONE;
-		case GS_NATIVE_BLEND_SRC_ALPHA: return D3D11_BLEND_SRC_ALPHA;
+		/* Source alpha comes from the shader's second output (alpha/128,
+		   clamped); the first output keeps the raw byte for the target. */
+		case GS_NATIVE_BLEND_SRC_ALPHA: return D3D11_BLEND_SRC1_ALPHA;
 		case GS_NATIVE_BLEND_INV_SRC_ALPHA:
-			return D3D11_BLEND_INV_SRC_ALPHA;
+			return D3D11_BLEND_INV_SRC1_ALPHA;
 		case GS_NATIVE_BLEND_DST_ALPHA: return D3D11_BLEND_DEST_ALPHA;
 		case GS_NATIVE_BLEND_INV_DST_ALPHA:
 			return D3D11_BLEND_INV_DEST_ALPHA;

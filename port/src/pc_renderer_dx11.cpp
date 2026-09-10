@@ -590,6 +590,16 @@ namespace gs::render
 			if( value == nullptr || value[ 0 ] == '\0' ) return 0u;
 			return static_cast<unsigned int>( std::strtoul( value, nullptr, 10 ) );
 		}();
+		// Diagnostic: GS_FRAME_CAP=<fps> overrides the 60 Hz logic pacer with a
+		// fixed cadence, to test whether combat timing is frame-rate sensitive.
+		double const frameCapFps = []() {
+			char const *value = GS_Environment( "GS_FRAME_CAP" );
+			if( value == nullptr || value[ 0 ] == '\0' ) return 0.0;
+			return std::strtod( value, nullptr );
+		}();
+		auto const frameCapPeriod = std::chrono::duration_cast<Clock::duration>(
+			std::chrono::duration<double>( frameCapFps > 0.0 ? 1.0 / frameCapFps : 0.0 ) );
+		Clock::time_point frameCapNext = Clock::now();
 		gs::timing::NtscDeadline<Clock> vblankClock;
 		vblankClock.Reset( Clock::now() );
 		while( dev.running ){
@@ -672,7 +682,13 @@ namespace gs::render
 					break;
 				}
 			}
-			std::this_thread::sleep_until( vblankClock.Next() );
+			if( frameCapFps > 0.0 ){
+				frameCapNext += frameCapPeriod;
+				if( frameCapNext < Clock::now() ) frameCapNext = Clock::now();
+				std::this_thread::sleep_until( frameCapNext );
+			}else{
+				std::this_thread::sleep_until( vblankClock.Next() );
+			}
 
 			// Lockstep: one host frame is one game frame, so the game
 			// thread never skips a frame it could not service in time.
@@ -688,6 +704,20 @@ namespace gs::render
 			}
 			GS_NativeGraphicsOpenFrame();
 			dev.hostVblankCount++;
+			if( GS_Environment( "GS_TRACE_FPS" ) != nullptr ){
+				static auto fpsBase = Clock::now();
+				static unsigned int fpsBaseFrame = 0;
+				if( ( dev.hostVblankCount % 120u ) == 0u ){
+					auto const nowFps = Clock::now();
+					double const secs = std::chrono::duration<double>(
+						nowFps - fpsBase ).count();
+					unsigned int const frames = dev.hostVblankCount - fpsBaseFrame;
+					std::fprintf( stderr, "[fps] frames=%u seconds=%.3f fps=%.2f\n",
+						frames, secs, secs > 0.0 ? frames / secs : 0.0 );
+					fpsBase = nowFps;
+					fpsBaseFrame = dev.hostVblankCount;
+				}
+			}
 			if( maxHostVblanks != 0 && dev.hostVblankCount >= maxHostVblanks ){
 				dev.running = false;
 			}
@@ -737,6 +767,16 @@ namespace gs::render
 			if( host != nullptr && wparam == VK_F12 &&
 				( lparam & ( 1L << 30 ) ) == 0 ){
 				host->dev.manualSurfaceDumpRequested = true;
+				return 0;
+			}
+			/* Diagnostic: G cycles the character overbright dial so the
+			   wolf glow can be matched against the PS2 live. */
+			if( host != nullptr && wparam == 'G' && ( lparam & ( 1L << 30 ) ) == 0 ){
+				static float const steps[] = { 1.0F, 1.25F, 1.5F, 2.0F, 2.5F, 3.0F };
+				static unsigned int stepIndex = 0;
+				stepIndex = ( stepIndex + 1u ) % static_cast<unsigned int>( std::size( steps ) );
+				host->diag.glowBoost = steps[ stepIndex ];
+				std::fprintf( stderr, "[glow-boost] %.2f\n", host->diag.glowBoost );
 				return 0;
 			}
 			break;
