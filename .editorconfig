@@ -1,0 +1,19 @@
+root = true
+
+[*]
+end_of_line = lf
+insert_final_newline = true
+charset = utf-8
+
+# Konami house style: src/ (C) and port/ (C++) both indent with tabs and
+# space the "foo( a, b ) ;" idiom; do not let a formatter collapse it.
+[*.{c,h,cpp,hpp}]
+indent_style = tab
+
+[*.{py,ps1,cmake,txt,md}]
+indent_style = space
+indent_size = 4
+
+[CMakeLists.txt]
+indent_style = space
+indent_size = 4
