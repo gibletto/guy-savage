@@ -88,7 +88,7 @@ void MGS00_JohnActionCommand( MGS00_JOHN *john )
 	if( timer < 250 ){
 		if( MGS00_JohnQueueRandomSideFlag( john, 1 ) != 0 ){
 			MGS00_StateMachineRequest( &john->stateMachine,
-				9, 18, 1 ) ;
+				MGS00_JOHN_STATE_ATTACK_09, MGS00_JOHN_ACTION_KNOCKDOWN_18, 1 ) ;
 		}else{
 			MGS00_StateMachineDecide( &john->stateMachine ) ;
 		}

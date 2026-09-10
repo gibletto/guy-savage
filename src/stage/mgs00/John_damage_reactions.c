@@ -581,6 +581,11 @@ int MGS00_SubtractDamage( MGS00_DAMAGE_STATE *damage,
 int MGS00_JohnApplyDamage( MGS00_JOHN_DAMAGE *status,
 	int amount, u_int exhaustedState )
 {
+	if( GS_Environment( "GS_TRACE_JOHN_HP" ) != NULL )
+		fprintf( stderr, "[john-hp] frame=%u id=%p amount=%d hp=%d/%d suppress=%d flags=%x\n",
+			ACT_FrameCount, ( void * )status, amount, status->base.state.current,
+			status->base.state.maximum, status->base.state.hitSuppressionTime,
+			status->base.state.flags ) ;
 	if( status->base.state.current <= 0 ) return 1 ;
 	if( amount < 0 ){
 		status->base.state.current = status->base.state.maximum < 0 ?
@@ -1637,7 +1642,7 @@ void MGS00_JohnShatterAct( MGS00_CHARACTER *characterContext, int time )
 		john->damage.base.state.flags =
 			( john->damage.base.state.flags & ~0x38U ) | 8U ;
 		MGS00_StateMachineRequestImmediate( &john->stateMachine,
-			7, 16, 1 ) ;
+			MGS00_JOHN_STATE_DEATH, MGS00_JOHN_ACTION_HIT_16, 1 ) ;
 		john_action_advance_phase( john ) ;
 	}
 }
@@ -1698,16 +1703,22 @@ void MGS00_JohnHitReactionAct( MGS00_CHARACTER *characterContext, int time )
 	}
 	if( ( john->rangeState.runtime.attackSubAttributes & 0x800U ) != 0 &&
 		GM_CheckAtrociousFlag( 0x10 ) != 0 &&
-		john->character.currentAction != 35 ){
+		john->character.currentAction != MGS00_JOHN_ACTION_DISMEMBER ){
 		modelState = john->modelEffect.attachmentFlags ;
 		if( modelState == 0 ){
-			MGS00_CharacterSetAction( &john->character, 35, 1 ) ;
+			MGS00_CharacterSetAction( &john->character, MGS00_JOHN_ACTION_DISMEMBER, 1 ) ;
 			status = &john->damage ;
 			status->base.state.hitSuppressionTime = 20 ;
 			status->base.state.flags |= MGS00_DAMAGE_HIT_SUPPRESSED ;
 			return ;
 		}
 	}
+	if( GS_Environment( "GS_TRACE_GORE" ) != NULL )
+		fprintf( stderr, "[gore] frame=%u hp=%d/%d flag20=%d atr10=%d atr80=%d atr20=%d sub800=%d\n",
+			ACT_FrameCount, john->damage.base.state.current, john->damage.base.state.maximum,
+			( john->damage.base.state.flags & 0x20U ) != 0, GM_CheckAtrociousFlag( 0x10 ),
+			GM_CheckAtrociousFlag( 0x80 ), GM_CheckAtrociousFlag( 0x20 ),
+			( john->rangeState.runtime.attackSubAttributes & 0x800U ) != 0 ) ;
 	if( ( john->damage.base.state.flags & 0x20U ) != 0 ){
 		damage = &john->damage.base.state ;
 		if( damage->current < damage->maximum / 3 &&
@@ -1782,10 +1793,10 @@ void MGS00_JohnBerserkAppearAct( MGS00_CHARACTER *characterContext, int time )
 			john->initialPlacementPending = 0 ;
 			if( ( status->base.state.flags & 8U ) != 0 ){
 				MGS00_StateMachineRequestImmediate( &john->stateMachine,
-					0, 0, 1 ) ;
+					MGS00_JOHN_STATE_NEUTRAL, MGS00_JOHN_ACTION_IDLE, 1 ) ;
 			}else{
 				MGS00_StateMachineRequestImmediate( &john->stateMachine,
-					2, 3, 1 ) ;
+					MGS00_JOHN_STATE_02, MGS00_JOHN_ACTION_RECOVERY_03, 1 ) ;
 			}
 			john_action_set_phase( john, 2 ) ;
 			return ;
@@ -1839,11 +1850,11 @@ void MGS00_JohnBerserkAppearAct( MGS00_CHARACTER *characterContext, int time )
 		}
 		if( ( status->base.state.flags & 8U ) != 0 ){
 			MGS00_StateMachineRequestImmediate( &john->stateMachine,
-				0, 0, 1 ) ;
+				MGS00_JOHN_STATE_NEUTRAL, MGS00_JOHN_ACTION_IDLE, 1 ) ;
 		}else{
 			MGS00_JohnEnableModels( john ) ;
 			MGS00_StateMachineRequestImmediate( &john->stateMachine,
-				2, 3, 1 ) ;
+				MGS00_JOHN_STATE_02, MGS00_JOHN_ACTION_RECOVERY_03, 1 ) ;
 		}
 		john_action_advance_phase( john ) ;
 		return ;
@@ -1863,7 +1874,7 @@ void MGS00_JohnBerserkAppearAct( MGS00_CHARACTER *characterContext, int time )
 		status->base.state.hitSuppressionTime = 40 ;
 		status->base.state.flags |= MGS00_DAMAGE_HIT_SUPPRESSED ;
 		MGS00_StateMachineRequestImmediate( &john->stateMachine,
-			0, 1, 1 ) ;
+			MGS00_JOHN_STATE_NEUTRAL, MGS00_JOHN_ACTION_IDLE_SNAPPY, 1 ) ;
 		john_action_advance_phase( john ) ;
 	}
 }
@@ -1946,7 +1957,7 @@ void MGS00_JohnDismembermentAct( MGS00_CHARACTER *characterContext, int time )
 		if( MGS00_JohnPrepareDismemberment( john ) == 0 ){
 			status->base.state.hitSuppressionTime = 10 ;
 			status->base.state.flags |= MGS00_DAMAGE_HIT_SUPPRESSED ;
-			MGS00_CharacterSetAction( &john->character, 7, 1 ) ;
+			MGS00_CharacterSetAction( &john->character, MGS00_JOHN_ACTION_HIT, 1 ) ;
 			return ;
 		}
 		MGS00_JohnPlayFallSound( john, john_action_random() ) ;
@@ -1990,7 +2001,7 @@ void MGS00_JohnDismembermentAct( MGS00_CHARACTER *characterContext, int time )
 		john->tail.swordVisible0 = 0 ;
 		if( model != NULL ) model->createFlags |= DG_EVMOBJ_INVISIBLE ;
 		MGS00_StateMachineRequestImmediate( &john->stateMachine,
-			7, 15, 1 ) ;
+			MGS00_JOHN_STATE_DEATH, MGS00_JOHN_ACTION_DEATH, 1 ) ;
 	}
 }
 
@@ -2020,19 +2031,19 @@ void MGS00_JohnAction05Act( MGS00_CHARACTER *characterContext, int time )
 	}
 	requestFlags = ( u_int )john->stateMachine.raisedSignals ;
 	if( ( requestFlags & 1U ) != 0 ){
-		MGS00_StateMachineRequest( &john->stateMachine, 9, 18, 1 ) ;
+		MGS00_StateMachineRequest( &john->stateMachine, MGS00_JOHN_STATE_ATTACK_09, MGS00_JOHN_ACTION_KNOCKDOWN_18, 1 ) ;
 		return ;
 	}
 	if( ( requestFlags & 2U ) != 0 ){
-		MGS00_StateMachineRequest( &john->stateMachine, 11, 18, 1 ) ;
+		MGS00_StateMachineRequest( &john->stateMachine, MGS00_JOHN_STATE_ATTACK_11, MGS00_JOHN_ACTION_KNOCKDOWN_18, 1 ) ;
 		return ;
 	}
 	if( ( requestFlags & 4U ) != 0 ){
-		MGS00_StateMachineRequest( &john->stateMachine, 10, 19, 1 ) ;
+		MGS00_StateMachineRequest( &john->stateMachine, MGS00_JOHN_STATE_ATTACK_COMBO, MGS00_JOHN_ACTION_KNOCKDOWN_19, 1 ) ;
 		return ;
 	}
 	if( ( requestFlags & 0x40U ) != 0 ){
-		MGS00_StateMachineRequest( &john->stateMachine, 14, 21, 1 ) ;
+		MGS00_StateMachineRequest( &john->stateMachine, MGS00_JOHN_STATE_GUARD, MGS00_JOHN_ACTION_COMBAT_21, 1 ) ;
 		return ;
 	}
 	if( ( john->stateMachine.signals & 8 ) != 0 ){

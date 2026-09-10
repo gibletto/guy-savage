@@ -917,9 +917,9 @@ int MGS00_JohnInit( MGS00_JOHN *john, u_long64 group, int value0,
 	MGS00_CharacterConfigureMotion( &john->character, 0, 1, 1, 0, 0, -1 ) ;
 	MGS00_StateMachineInit( &john->stateMachine, &john->character, john_state_table(),
 		( int )( sizeof( MGS00_JohnStates ) / sizeof( MGS00_JohnStates[ 0 ] ) ) ) ;
-	john->stateMachine.initialState = 8 ;
-	john->stateMachine.previousState = 8 ;
-	MGS00_CharacterSetAction( &john->character, 0x11, 1 ) ;
+	john->stateMachine.initialState = MGS00_JOHN_STATE_IDLE ;
+	john->stateMachine.previousState = MGS00_JOHN_STATE_IDLE ;
+	MGS00_CharacterSetAction( &john->character, MGS00_JOHN_ACTION_REAPPEAR, 1 ) ;
 
 	serial = COL_NextSerial() ;
 	config = john->character.config ;
@@ -1098,21 +1098,21 @@ void MGS00_JohnHandleDamageFlags( MGS00_JOHN *john )
 	if( ( flags & 0x38 ) != 0 || ( flags & 0x400 ) != 0 ) return ;
 
 	machine = &john->stateMachine ;
-	if( machine->requestedState == 5 || machine->requestedState == 16 ) return ;
+	if( machine->requestedState == MGS00_JOHN_STATE_DAMAGE || machine->requestedState == MGS00_JOHN_STATE_GRAB ) return ;
 
 	action = john->character.currentAction ;
-	if( action != 0 &&
-		( action < 4 || ( action >= 7 && action != 36 ) ) ){
+	if( action != MGS00_JOHN_ACTION_IDLE &&
+		( action < MGS00_JOHN_ACTION_MOVE_04 || ( action >= MGS00_JOHN_ACTION_HIT && action != MGS00_JOHN_ACTION_MOVE_36 ) ) ){
 		return ;
 	}
 
 	if( ( john->damage.base.state.eventFlags & 0x10000000 ) != 0 ){
 		DBG_Printf( "====== Order MOVE_PLAYER ======\n" ) ;
-		MGS00_StateMachineRequest( machine, 1, 36, 1 ) ;
+		MGS00_StateMachineRequest( machine, MGS00_JOHN_STATE_01, MGS00_JOHN_ACTION_MOVE_36, 1 ) ;
 	}
 	if( ( john->damage.base.state.eventFlags & 0x10 ) != 0 ){
 		DBG_Printf( "====== Order MOVE_POINT ======\n" ) ;
-		MGS00_StateMachineRequest( machine, 1, 6, 1 ) ;
+		MGS00_StateMachineRequest( machine, MGS00_JOHN_STATE_01, MGS00_JOHN_ACTION_MOVE_06, 1 ) ;
 	}
 }
 
@@ -1149,6 +1149,21 @@ void MGS00_JohnUpdateState( MGS00_JOHN *john )
 	john->character.cameraInputLevel = 0 ;
 	john->character.moveInputNeutral = 1 ;
 	john->character.cameraInputNeutral = 1 ;
+	if( GS_Environment( "GS_TRACE_JOHN_POS" ) != NULL ){
+		float dx = 0.0F, dz = 0.0F, dist = 0.0F ;
+		if( MGS00_PlayerWork != NULL ){
+			dx = john->character.worldMatrix.m[ 3 ][ 0 ] -
+				MGS00_PlayerWork->character.worldMatrix.m[ 3 ][ 0 ] ;
+			dz = john->character.worldMatrix.m[ 3 ][ 2 ] -
+				MGS00_PlayerWork->character.worldMatrix.m[ 3 ][ 2 ] ;
+			dist = MGS00_MathSqrtf( dx * dx + dz * dz ) ;
+		}
+		fprintf( stderr, "[jpos] frame=%u id=%p state=%d hp=%d x=%.1f z=%.1f distPlayer=%.1f\n",
+			ACT_FrameCount, ( void * )&john->damage,
+			john->stateMachine.currentState, john->damage.base.state.current,
+			john->character.worldMatrix.m[ 3 ][ 0 ],
+			john->character.worldMatrix.m[ 3 ][ 2 ], dist ) ;
+	}
 	MGS00_StateMachineUpdate( &john->stateMachine ) ;
 }
 
@@ -1904,8 +1919,8 @@ int MGS00_JohnReceiveMessage( int message, MGS00_JOHN *john,
 
 	case 20:
 		DBG_Printf( "received 'become active' message\n" ) ;
-		if( john->stateMachine.currentState == 8 &&
-			john->character.currentAction == 0x11 &&
+		if( john->stateMachine.currentState == MGS00_JOHN_STATE_IDLE &&
+			john->character.currentAction == MGS00_JOHN_ACTION_REAPPEAR &&
 			( john->damage.base.state.flags & 4 ) != 0 ){
 			john->damage.base.state.eventFlags |= 1 ;
 			activation = data ;
@@ -2111,11 +2126,11 @@ int MGS00_JohnTryGrabbedTarget( MGS00_JOHN *john,
 		if( target->attackAttributes == 0x10000U ){
 			DBG_Printf( grabbedDrillText ) ;
 			MGS00_StateMachineRequest( &john->stateMachine,
-				16, 24, 1 ) ;
+				MGS00_JOHN_STATE_GRAB, MGS00_JOHN_ACTION_CROSS_GRAB_DRILL, 1 ) ;
 		}else{
 			DBG_Printf( grabbedEnemyText ) ;
 			MGS00_StateMachineRequest( &john->stateMachine,
-				16, 23, 1 ) ;
+				MGS00_JOHN_STATE_GRAB, MGS00_JOHN_ACTION_CROSS_GRAB, 1 ) ;
 		}
 	}
 	return 1 ;
@@ -2259,8 +2274,8 @@ void MGS00_JohnFrameUpkeep( void *object )
 	if( ( status->base.state.flags & 0x38U ) != 0 ) return ;
 
 	if( ( status->state & 2U ) == 0 &&
-		( john->stateMachine.currentState == 4 ||
-		john->stateMachine.currentState == 3 ) ){
+		( john->stateMachine.currentState == MGS00_JOHN_STATE_LINK_REACTION ||
+		john->stateMachine.currentState == MGS00_JOHN_STATE_APPROACH ) ){
 		invalidTarget =
 			MGS00_JohnLinkTargetIsSelectable( &john->linkTarget ) == 0 ;
 		if( invalidTarget != 0 &&
@@ -2272,7 +2287,7 @@ void MGS00_JohnFrameUpkeep( void *object )
 				MGS00_PlayerWork->character.fxTag.tag,
 				position, direction ) ;
 			MGS00_StateMachineRequest( &john->stateMachine,
-				0, 0, 1 ) ;
+				MGS00_JOHN_STATE_NEUTRAL, MGS00_JOHN_ACTION_IDLE, 1 ) ;
 		}
 	}
 
@@ -2280,7 +2295,7 @@ void MGS00_JohnFrameUpkeep( void *object )
 		john->character.grounded != 0 &&
 		( status->base.state.eventFlags & 0x04000000U ) != 0 ){
 		DBG_Printf( "@@@@@@@@@@@@@@@@@@@@@@@@@@@@ Act MotionStart!!!\n" ) ;
-		MGS00_StateMachineRequest( &john->stateMachine, 1, 33, 1 ) ;
+		MGS00_StateMachineRequest( &john->stateMachine, MGS00_JOHN_STATE_01, MGS00_JOHN_ACTION_EMPTY_33, 1 ) ;
 	}
 
 	if( john->actionCooldown > 0 ){
@@ -2291,8 +2306,8 @@ void MGS00_JohnFrameUpkeep( void *object )
 		}
 	}
 
-	if( john->stateMachine.currentState != 8 &&
-		john->stateMachine.currentState != 7 ){
+	if( john->stateMachine.currentState != MGS00_JOHN_STATE_IDLE &&
+		john->stateMachine.currentState != MGS00_JOHN_STATE_DEATH ){
 		zone = MGS00_JohnLinkTargetZoneObject( &john->linkTarget ) ;
 		if( zone != NULL ){
 			position = &john->character.worldMatrix.row[ 3 ] ;

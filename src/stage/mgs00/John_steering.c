@@ -121,7 +121,7 @@ void MGS00_JohnApplyInput( void *object,
 	MGS00_JOHN *john )
 {
 	( void )object ;
-	if( john->stateMachine.currentState != 12 ) return ;
+	if( john->stateMachine.currentState != MGS00_JOHN_STATE_STEER ) return ;
 	if( MGS00_PlayerWork == NULL ||
 		MGS00_PlayerWork->character.actor.handle == 0 ||
 		MGS00_PlayerWork->timerReset == 0 ){

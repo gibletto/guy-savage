@@ -30,7 +30,7 @@
 #define JOHN_ACTION_DATA_80	{ .motionBlend = 80.0F }
 #define JOHN_ACTION_DATA_10	{ .motionBlend = 10.0F }
 
-MGS00_ACTION_ENTRY MGS00_JohnActions[ 38 ] = {
+MGS00_ACTION_ENTRY MGS00_JohnActions[ MGS00_JOHN_ACTION_COUNT ] = {
 	/* 00  idle, slow blend in */
 	{ MGS00_JohnAction00Act, JOHN_ACTION_NONE,
 		JOHN_ACTION_NONE, 0, JOHN_ACTION_DATA_80 },

@@ -2452,7 +2452,7 @@ static void player_chain_solve_anchor(
 			}
 			chain->values[ 0 ] *= 0.9F ;
 			if( owner->moveInputNeutral != 0 && owner->cameraInputNeutral != 0 &&
-			    owner->currentAction == 0 && owner->groundBlocked == 0 &&
+			    owner->currentAction == MGS00_PLAYER_ACTION_GROUND && owner->groundBlocked == 0 &&
 			    owner->groundLatch == 0 &&
 			    owner->input->currentButtons == 0 ){
 				chain->idleTime += 5 ;

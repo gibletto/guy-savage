@@ -554,7 +554,7 @@ void MGS00_JohnState04Act( MGS00_CHARACTER *ownerContext )
 		break ;
 	}
 	if( MGS00_JohnChooseReactionDirection( 0.4F, john, 0 ) != 0 ){
-		MGS00_StateMachineRequest( machine, 12, 20, 1 ) ;
+		MGS00_StateMachineRequest( machine, MGS00_JOHN_STATE_STEER, MGS00_JOHN_ACTION_STEER_MOVE, 1 ) ;
 		return ;
 	}
 	if( GS_Environment( "GS_TRACE_JOHN_LINK_REACTION" ) != NULL ){
@@ -568,7 +568,7 @@ void MGS00_JohnState04Act( MGS00_CHARACTER *ownerContext )
 			john_state_random_unit() * 2.0F - 1.0F,
 			&john->linkTarget.direction ) ;
 		rangeState->steeringSource = john->linkTarget.direction ;
-		MGS00_StateMachineRequest( machine, 13, 20, 1 ) ;
+		MGS00_StateMachineRequest( machine, MGS00_JOHN_STATE_STEER_2, MGS00_JOHN_ACTION_STEER_MOVE, 1 ) ;
 		return ;
 	}
 	if( ( john->debugId * 5 ) % 300 ==
@@ -799,7 +799,7 @@ void MGS00_JohnState00Act( MGS00_CHARACTER *ownerContext )
 			MGS00_JohnTryLinkTarget( 6000.0F, &john->linkTarget,
 				&john->character.worldMatrix.row[ 3 ],
 				&john->character.worldMatrix.row[ 2 ], 1, 0 ) ;
-			MGS00_StateMachineRequest( machine, 3, 4, 1 ) ;
+			MGS00_StateMachineRequest( machine, MGS00_JOHN_STATE_APPROACH, MGS00_JOHN_ACTION_MOVE_04, 1 ) ;
 		}
 	}
 }
@@ -968,7 +968,11 @@ void MGS00_JohnThinkDamageExit( MGS00_CHARACTER *ownerContext, int state,
 	status = &john->damage ;
 	DBG_Printf( "damage think: exit (%d) (%d)  next:%d nextcom:%d\n", john->debugId,
 		ACT_TimerFrameCount, state, action ) ;
-	if( state != 5 ){
+	if( state != MGS00_JOHN_STATE_DAMAGE ){
+		if( GS_Environment( "GS_TRACE_JOHN_COUNT" ) != NULL &&
+		    john->rangeState.runtime.contactReactionCount > 0 )
+			fprintf( stderr, "[jcount] frame=%u RESET (was %d) exitState=%d next=%d\n",
+				ACT_FrameCount, john->rangeState.runtime.contactReactionCount, state, action ) ;
 		john->rangeState.runtime.contactReactionCount = 0 ;
 		if( ( status->base.state.flags & 0x38 ) != 0 ){
 			if( status->lethalHitSource == 1 ){
@@ -1362,7 +1366,7 @@ void MGS00_JohnThinkApproachAct( MGS00_CHARACTER *ownerContext )
 	range = &john->linkTarget ;
 	if( MGS00_JohnSelectLinkRange( range->distance,
 		&john->linkTarget ) < 2 ){
-		MGS00_StateMachineRequest( machine, 4, 5, 1 ) ;
+		MGS00_StateMachineRequest( machine, MGS00_JOHN_STATE_LINK_REACTION, MGS00_JOHN_ACTION_LINK_REACTION, 1 ) ;
 		machine->flags |= MGS00_SM_REQUEST_LOCKED ;
 	}
 }
@@ -1480,7 +1484,7 @@ void MGS00_JohnThinkGuardExit( MGS00_CHARACTER *ownerContext, int state,
 
 	DBG_Printf( "guard think: exit (%d) (%d)  next:%d nextcom:%d\n", john->debugId,
 		ACT_TimerFrameCount, state, action ) ;
-	if( state != 14 ){
+	if( state != MGS00_JOHN_STATE_GUARD ){
 		john->rangeState.runtime.burstReactionCount = 0 ;
 		john->rangeState.runtime.historyCursor = 0 ;
 		for( i = 0 ; i < 4 ; i++ ){
@@ -1564,7 +1568,7 @@ void MGS00_JohnThinkGrabbedExit( MGS00_CHARACTER *ownerContext, int state,
 
 	DBG_Printf( "normal-grabbed think: exit (%d) (%d)  next:%d nextcom:%d\n", john->debugId,
 		ACT_TimerFrameCount, state, action ) ;
-	if( action != 10 ){
+	if( action != MGS00_JOHN_ACTION_HELD ){
 		model = john->character.model ;
 		if( john->tail.poseCopyHandle != 0 ){
 			MGS00_CopyModelPoseAndDestroy( john->tail.poseCopyHandle,
@@ -1687,7 +1691,7 @@ void MGS00_JohnThinkCrossAct( MGS00_CHARACTER *ownerContext )
 			}else{
 				DBG_Printf( "accepted. issuing cross command (%d) (%d)\n",
 					john->debugId, ACT_TimerFrameCount ) ;
-				MGS00_CharacterSetAction( &john->character, 26, 1 ) ;
+				MGS00_CharacterSetAction( &john->character, MGS00_JOHN_ACTION_CROSS_GRAB_26, 1 ) ;
 				flags = john->damage.base.state.flags & 0x01fc0000U ;
 				machine->phases[ 0 ] =
 					MGS00_JohnActionFromStatusFlags( flags ) ;
@@ -1745,7 +1749,7 @@ void MGS00_JohnThinkCrossExit( MGS00_CHARACTER *ownerContext, int state,
 	}
 	john->damage.base.state.flags &= ~0xc0U ;
 	john->linkTarget.commands = MGS00_JohnCommands ;
-	if( state != 17 ){
+	if( state != MGS00_JOHN_STATE_CROSS ){
 		john->rangeState.runtime.grabBurstCount = 0 ;
 	}
 	john->damage.base.state.flags &= ~0x01fc0000U ;
@@ -1790,7 +1794,7 @@ void MGS00_JohnState18Exit( MGS00_CHARACTER *ownerContext, int state,
  * reads MGS00_JohnThink<Label>.  A state whose callbacks still carry a number is
  * one those traces never named.
  */
-MGS00_STATE_DESC const MGS00_JohnStates[ 19 ] = {
+MGS00_STATE_DESC const MGS00_JohnStates[ MGS00_JOHN_STATE_COUNT ] = {
 	/* 00  neutral default, no decide of its own (unnamed) */
 	{ MGS00_JohnStateEnterDefault,
 		MGS00_JohnState00Act,

@@ -1,3 +1,5 @@
+#include "pc_runtime.h"
+#include <stdio.h>
 #include "John_interaction.h"
 #include "John_commands.h"
 #include "stage_math.h"
@@ -21,7 +23,7 @@
 #define MGS00_JOHN_TARGET_ACTION_B		0x00000020U
 #define MGS00_JOHN_TARGET_STATE_A		0x00000040U
 #define MGS00_JOHN_TARGET_PLAYER		0x00010000U
-#define MGS00_JOHN_CONTACT_ACTION		5
+#define MGS00_JOHN_CONTACT_ACTION		MGS00_JOHN_ACTION_LINK_REACTION
 
 static u_int john_interaction_random( void )
 {
@@ -128,6 +130,11 @@ static void john_interaction_request_contact( MGS00_JOHN *john,
 	int action )
 {
 	john->rangeState.runtime.contactReactionCount++ ;
+	if( GS_Environment( "GS_TRACE_JOHN_COUNT" ) != NULL )
+		fprintf( stderr, "[jcount] frame=%u id=%p INC -> %d action=%d state=%d\n",
+			ACT_FrameCount, ( void * )&john->damage,
+			john->rangeState.runtime.contactReactionCount,
+			john->character.currentAction, john->stateMachine.currentState ) ;
 	MGS00_StateMachineRequestException( &john->stateMachine,
 		MGS00_JOHN_CONTACT_ACTION, action, 1 ) ;
 }
@@ -274,7 +281,7 @@ static void john_interaction_commit( MGS00_JOHN *john, int action )
 	john_interaction_dispatch( john, MGS00_JOHN_CONTACT_ACTION, 0 ) ;
 	john_interaction_start_burst( john, runtime ) ;
 	runtime->burstReactionCount++ ;
-	MGS00_StateMachineRequestException( &john->stateMachine, 14,
+	MGS00_StateMachineRequestException( &john->stateMachine, MGS00_JOHN_STATE_GUARD,
 		action, 1 ) ;
 }
 
@@ -311,7 +318,15 @@ static void john_interaction_handle_active( MGS00_JOHN *john,
 	int action ;
 	int contactAction ;
 
-	if( john->damage.base.state.flags & MGS00_DAMAGE_HIT_SUPPRESSED ) return ;
+	if( john->damage.base.state.flags & MGS00_DAMAGE_HIT_SUPPRESSED ){
+		if( GS_Environment( "GS_TRACE_JOHN_COUNT" ) != NULL )
+			fprintf( stderr, "[jwhiff] frame=%u id=%p suppressed hp=%d suppressT=%d state=%d\n",
+				ACT_FrameCount, ( void * )&john->damage,
+				john->damage.base.state.current,
+				john->damage.base.state.hitSuppressionTime,
+				john->stateMachine.currentState ) ;
+		return ;
+	}
 	if( target == NULL ) return ;
 	runtime = &john->rangeState.runtime ;
 	john_interaction_build_contact( john, target ) ;

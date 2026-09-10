@@ -3,7 +3,7 @@
 
 #include "John.h"
 
-extern MGS00_ACTION_ENTRY MGS00_JohnActions[ 38 ] ;
+extern MGS00_ACTION_ENTRY MGS00_JohnActions[ MGS00_JOHN_ACTION_COUNT ] ;
 
 void MGS00_JohnUnusedAction02Act( MGS00_CHARACTER *characterContext, int time ) ;
 

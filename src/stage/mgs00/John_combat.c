@@ -956,7 +956,7 @@ static void john_action_combat_finish_low_health( MGS00_JOHN *john )
 		DBG_Printf( "damage -> death handling : %d : (%d)\n", john->debugId,
 			ACT_TimerFrameCount ) ;
 		damage->base.state.flags = ( damage->base.state.flags & ~0x38U ) | 8U ;
-		MGS00_StateMachineRequestImmediate( &john->stateMachine, 7, 15, 1 ) ;
+		MGS00_StateMachineRequestImmediate( &john->stateMachine, MGS00_JOHN_STATE_DEATH, MGS00_JOHN_ACTION_DEATH, 1 ) ;
 	}else if( result == 2 ){
 		DBG_Printf( "damage -> normal handling : %d : (%d)\n", john->debugId,
 			ACT_TimerFrameCount ) ;
@@ -1234,7 +1234,7 @@ void MGS00_JohnActionDefaultCombat( MGS00_JOHN *john, int time )
 			}else if( 0.55F < roll && GM_CheckAtrociousFlag( 0x40 ) != 0 &&
 				effect->attachmentFlags == 0 &&
 				MGS00_JohnCanUseHeavyReaction( john ) != 0 ){
-				MGS00_CharacterSetAction( &john->character, 12, 1 ) ;
+				MGS00_CharacterSetAction( &john->character, MGS00_JOHN_ACTION_SHATTER, 1 ) ;
 				return ;
 			}else{
 				MGS00_JohnTryFatalEffect( 0.8F, john ) ;
@@ -1244,7 +1244,7 @@ void MGS00_JohnActionDefaultCombat( MGS00_JOHN *john, int time )
 			GM_CheckAtrociousFlag( 0x40 ) != 0 &&
 			effect->attachmentFlags == 0 ){
 			if( MGS00_JohnCanUseHeavyReaction( john ) != 0 ){
-				MGS00_CharacterSetAction( &john->character, 12, 1 ) ;
+				MGS00_CharacterSetAction( &john->character, MGS00_JOHN_ACTION_SHATTER, 1 ) ;
 				return ;
 			}
 			MGS00_JohnTryFatalEffect( 0.8F, john ) ;
@@ -1253,8 +1253,8 @@ void MGS00_JohnActionDefaultCombat( MGS00_JOHN *john, int time )
 		}
 	}else{
 		if( ( john->rangeState.runtime.attackSubAttributes & 0x800U ) != 0 &&
-			john->character.previousAction != 35 && GM_CheckAtrociousFlag( 0x10 ) != 0 ){
-			MGS00_CharacterSetAction( &john->character, 35, 1 ) ;
+			john->character.previousAction != MGS00_JOHN_ACTION_DISMEMBER && GM_CheckAtrociousFlag( 0x10 ) != 0 ){
+			MGS00_CharacterSetAction( &john->character, MGS00_JOHN_ACTION_DISMEMBER, 1 ) ;
 			damage->base.state.hitSuppressionTime = 20 ;
 			damage->base.state.flags |= MGS00_DAMAGE_HIT_SUPPRESSED ;
 			return ;

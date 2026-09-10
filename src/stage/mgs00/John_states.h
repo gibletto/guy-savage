@@ -3,7 +3,7 @@
 
 #include "John.h"
 
-extern MGS00_STATE_DESC const MGS00_JohnStates[ 19 ] ;
+extern MGS00_STATE_DESC const MGS00_JohnStates[ MGS00_JOHN_STATE_COUNT ] ;
 
 int MGS00_JohnSelectLinkRange( float distance,
 	MGS00_JOHN_LINK_TARGET *target ) ;

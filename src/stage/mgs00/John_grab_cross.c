@@ -904,7 +904,7 @@ void MGS00_JohnCrossGrabAct( MGS00_CHARACTER *characterContext, int time )
 	if( ( int )cameraState < 0 ){
 		DBG_Printf( "error: detached %d\n",
 			ACT_TimerFrameCount ) ;
-		MGS00_StateMachineRequest( &john->stateMachine, 1, 25, 1 ) ;
+		MGS00_StateMachineRequest( &john->stateMachine, MGS00_JOHN_STATE_01, MGS00_JOHN_ACTION_COMBAT_25, 1 ) ;
 		return ;
 	}
 	if( cameraState == 1 ){
@@ -912,7 +912,7 @@ void MGS00_JohnCrossGrabAct( MGS00_CHARACTER *characterContext, int time )
 			ACT_TimerFrameCount ) ;
 		john->damage.base.state.hitSuppressionTime = 100 ;
 		john->damage.base.state.flags |= MGS00_DAMAGE_HIT_SUPPRESSED ;
-		MGS00_StateMachineRequest( &john->stateMachine, 1, 25, 1 ) ;
+		MGS00_StateMachineRequest( &john->stateMachine, MGS00_JOHN_STATE_01, MGS00_JOHN_ACTION_COMBAT_25, 1 ) ;
 		return ;
 	}
 	if( cameraState == 2 || cameraState == 4 ){
@@ -943,21 +943,21 @@ void MGS00_JohnCrossGrabAct( MGS00_CHARACTER *characterContext, int time )
 					john->damage.base.state.flags |= MGS00_DAMAGE_HIT_SUPPRESSED ;
 					MGS00_JohnCrossGrabSetAttack( john ) ;
 					MGS00_StateMachineRequest(
-						&john->stateMachine, 5, 10, 1 ) ;
+						&john->stateMachine, MGS00_JOHN_STATE_DAMAGE, MGS00_JOHN_ACTION_HELD, 1 ) ;
 					return ;
 				}
 				if( MGS00_JohnCanUseHeavyReaction( john ) != 0 ){
 					john->damage.base.state.hitSuppressionTime = 100 ;
 					john->damage.base.state.flags |= MGS00_DAMAGE_HIT_SUPPRESSED ;
 					MGS00_StateMachineRequest(
-						&john->stateMachine, 5, 12, 100 ) ;
+						&john->stateMachine, MGS00_JOHN_STATE_DAMAGE, MGS00_JOHN_ACTION_SHATTER, 100 ) ;
 					return ;
 				}
 			}
 		}
 		john->damage.base.state.hitSuppressionTime = 30 ;
 		john->damage.base.state.flags |= MGS00_DAMAGE_HIT_SUPPRESSED ;
-		MGS00_StateMachineRequest( &john->stateMachine, 1, 25, 1 ) ;
+		MGS00_StateMachineRequest( &john->stateMachine, MGS00_JOHN_STATE_01, MGS00_JOHN_ACTION_COMBAT_25, 1 ) ;
 		return ;
 	}
 
@@ -1093,7 +1093,7 @@ void MGS00_JohnCrossGrabDrillAct( MGS00_CHARACTER *characterContext, int time )
 			DBG_Printf( "error: detached %d\n",
 				ACT_TimerFrameCount ) ;
 			MGS00_StateMachineRequest(
-				&john->stateMachine, 1, 25, 1 ) ;
+				&john->stateMachine, MGS00_JOHN_STATE_01, MGS00_JOHN_ACTION_COMBAT_25, 1 ) ;
 			return ;
 		}
 		if( cameraState == 1 ){
@@ -1102,7 +1102,7 @@ void MGS00_JohnCrossGrabDrillAct( MGS00_CHARACTER *characterContext, int time )
 			john->damage.base.state.hitSuppressionTime = 100 ;
 			john->damage.base.state.flags |= phase ;
 			MGS00_StateMachineRequest(
-				&john->stateMachine, 1, 25, 1 ) ;
+				&john->stateMachine, MGS00_JOHN_STATE_01, MGS00_JOHN_ACTION_COMBAT_25, 1 ) ;
 			return ;
 		}
 		if( cameraState == 2 ){
@@ -1111,7 +1111,7 @@ void MGS00_JohnCrossGrabDrillAct( MGS00_CHARACTER *characterContext, int time )
 			john->damage.base.state.hitSuppressionTime = 100 ;
 			john->damage.base.state.flags |= phase ;
 			MGS00_StateMachineRequest(
-				&john->stateMachine, 1, 25, 1 ) ;
+				&john->stateMachine, MGS00_JOHN_STATE_01, MGS00_JOHN_ACTION_COMBAT_25, 1 ) ;
 			return ;
 		}
 		if( cameraState == 3 ){
@@ -1120,7 +1120,7 @@ void MGS00_JohnCrossGrabDrillAct( MGS00_CHARACTER *characterContext, int time )
 			john->damage.base.state.hitSuppressionTime = 100 ;
 			john->damage.base.state.flags |= phase ;
 			MGS00_StateMachineRequest(
-				&john->stateMachine, 5, 11, 1 ) ;
+				&john->stateMachine, MGS00_JOHN_STATE_DAMAGE, MGS00_JOHN_ACTION_HIT_11, 1 ) ;
 			return ;
 		}
 		if( cameraState == 4 ){
@@ -1129,7 +1129,7 @@ void MGS00_JohnCrossGrabDrillAct( MGS00_CHARACTER *characterContext, int time )
 			john->damage.base.state.hitSuppressionTime = 100 ;
 			john->damage.base.state.flags |= phase ;
 			MGS00_StateMachineRequest(
-				&john->stateMachine, 1, 25, 1 ) ;
+				&john->stateMachine, MGS00_JOHN_STATE_01, MGS00_JOHN_ACTION_COMBAT_25, 1 ) ;
 			return ;
 		}
 

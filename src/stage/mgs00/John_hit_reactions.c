@@ -557,7 +557,7 @@ static void john_reaction_apply_root_motion( MGS00_JOHN *john,
 static void john_reaction_enter_action12( MGS00_JOHN *john )
 {
 	MGS00_JohnDisableDamageCollision( john ) ;
-	MGS00_CharacterSetAction( &john->character, 12, 1 ) ;
+	MGS00_CharacterSetAction( &john->character, MGS00_JOHN_ACTION_SHATTER, 1 ) ;
 }
 
 void MGS00_JohnLethalHitAct( MGS00_CHARACTER *characterContext, int time )
@@ -682,7 +682,7 @@ void MGS00_JohnLethalHitAct( MGS00_CHARACTER *characterContext, int time )
 			status->base.state.flags =
 				( status->base.state.flags & ~0x38U ) | 8 ;
 			MGS00_StateMachineRequestImmediate( &john->stateMachine,
-				7, 15, 1 ) ;
+				MGS00_JOHN_STATE_DEATH, MGS00_JOHN_ACTION_DEATH, 1 ) ;
 		}
 		break ;
 	default:
@@ -844,7 +844,7 @@ void MGS00_JohnAction09Act( MGS00_CHARACTER *characterContext, int time )
 				status->base.state.flags =
 					( status->base.state.flags & ~0x38U ) | 8 ;
 				MGS00_StateMachineRequestImmediate(
-					&john->stateMachine, 7, 15, 1 ) ;
+					&john->stateMachine, MGS00_JOHN_STATE_DEATH, MGS00_JOHN_ACTION_DEATH, 1 ) ;
 				return ;
 			}
 			status->base.state.flags =
@@ -934,7 +934,7 @@ void MGS00_JohnAction09Act( MGS00_CHARACTER *characterContext, int time )
 				DBG_Printf( "slide-down -> death handling : %d : (%d)\n",
 					john->debugId, ACT_TimerFrameCount ) ;
 				MGS00_StateMachineRequestImmediate(
-					&john->stateMachine, 7, 15, 1 ) ;
+					&john->stateMachine, MGS00_JOHN_STATE_DEATH, MGS00_JOHN_ACTION_DEATH, 1 ) ;
 				return ;
 			}
 			status->base.state.flags =
@@ -1127,7 +1127,7 @@ void MGS00_JohnAction11Act( MGS00_CHARACTER *characterContext, int time )
 		status->base.state.flags =
 			( status->base.state.flags & ~0x38U ) | 8 ;
 		MGS00_StateMachineRequestImmediate( &john->stateMachine,
-			7, 16, 1 ) ;
+			MGS00_JOHN_STATE_DEATH, MGS00_JOHN_ACTION_HIT_16, 1 ) ;
 		john_reaction_advance( john ) ;
 		break ;
 	default:
@@ -1169,7 +1169,7 @@ void MGS00_JohnKnockdownAct( MGS00_CHARACTER *characterContext, int time )
 			DBG_Printf( "knockdown -> death handling : %d : (%d)\n",
 				john->debugId, ACT_TimerFrameCount ) ;
 			MGS00_StateMachineRequestImmediate( &john->stateMachine,
-				7, 15, 1 ) ;
+				MGS00_JOHN_STATE_DEATH, MGS00_JOHN_ACTION_DEATH, 1 ) ;
 			return ;
 		}
 		john->character.collisionDamage.xform =

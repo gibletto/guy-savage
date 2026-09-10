@@ -286,7 +286,7 @@ void MGS00_PlayerBladeActionEnter( MGS00_CHARACTER *character )
 	player->stateFlags |= ( u_long )( int )data->attackFlags ;
 	player->damage.base.state.flags |= 0x100U ;
 	if( character->grounded != 0 ) player->stateFlags &= ~0x4000ULL ;
-	if( character->currentAction == 35 ){
+	if( character->currentAction == MGS00_PLAYER_ACTION_TORNADO ){
 		MGS00_PlayerBladeEffectAttachTexture( player->bladeEffect[ 0 ] ) ;
 		MGS00_PlayerBladeEffectAttachTexture( player->bladeEffect[ 1 ] ) ;
 	}
@@ -312,13 +312,13 @@ void MGS00_PlayerBladeActionExit( MGS00_CHARACTER *character )
 	character->collisionDamage.flags &=
 		~0x00080000U ;
 	character->flags &= ~MGS00_BLADE_GROUND_LOCK ;
-	if( character->currentAction == 35 ){
+	if( character->currentAction == MGS00_PLAYER_ACTION_TORNADO ){
 		MGS00_PlayerBladeEffectSetColor( player->bladeEffect[ 0 ], 0x40606060U ) ;
 		MGS00_PlayerBladeEffectSetColor( player->bladeEffect[ 1 ], 0x40606060U ) ;
 		MGS00_PlayerBladeEffectDetachTexture( player->bladeEffect[ 0 ] ) ;
 		MGS00_PlayerBladeEffectDetachTexture( player->bladeEffect[ 1 ] ) ;
 	}
-	if( character->currentAction == 12 && player->combat.form == 1 ){
+	if( character->currentAction == MGS00_PLAYER_WOLF_ACTION_CARRY && player->combat.form == 1 ){
 		blade_enable( player->bladeEffect[ 0 ] ) ;
 		blade_enable( player->bladeEffect[ 1 ] ) ;
 		blade_disable( player->effectHandle[ 0 ] ) ;

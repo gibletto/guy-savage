@@ -48,11 +48,11 @@ void MGS00_JohnAction04Act( MGS00_CHARACTER *characterContext,
 	status = &john->damage ;
 	if( ( status->state & 2 ) == 0 &&
 		MGS00_JohnChooseReactionDirection( 0.4F, john, 0 ) != 0 ){
-		MGS00_StateMachineRequest( &john->stateMachine, 12, 20, 1 ) ;
+		MGS00_StateMachineRequest( &john->stateMachine, MGS00_JOHN_STATE_STEER, MGS00_JOHN_ACTION_STEER_MOVE, 1 ) ;
 		return ;
 	}
 	if( ( john->stateMachine.raisedSignals & 2 ) != 0 ){
-		MGS00_StateMachineRequest( &john->stateMachine, 11, 18, 1 ) ;
+		MGS00_StateMachineRequest( &john->stateMachine, MGS00_JOHN_STATE_ATTACK_11, MGS00_JOHN_ACTION_KNOCKDOWN_18, 1 ) ;
 		return ;
 	}
 	selected = MGS00_JohnSelectMovementMotion( john,
@@ -94,7 +94,7 @@ void MGS00_JohnAction20Act( MGS00_CHARACTER *characterContext,
 		john->character.velocity.vw = 1.0F ;
 		john->character.targetVelocity = john->character.velocity ;
 		john->movementConfig.distance = 60.0F ;
-		if( john->stateMachine.currentState == 13 ){
+		if( john->stateMachine.currentState == MGS00_JOHN_STATE_STEER_2 ){
 			john->movementConfig.scale = 0.6F ;
 			john->movementConfig.height = 0.4F ;
 			john->movementConfig.weight = 0.6F ;
@@ -327,7 +327,7 @@ void MGS00_JohnAction28Act( MGS00_CHARACTER *characterContext,
 	if( ( modelState & 6 ) == 6 ){
 		MGS00_StateMachineDecide( &john->stateMachine ) ;
 	}else{
-		MGS00_StateMachineRequest( &john->stateMachine, 10, 19, 1 ) ;
+		MGS00_StateMachineRequest( &john->stateMachine, MGS00_JOHN_STATE_ATTACK_COMBO, MGS00_JOHN_ACTION_KNOCKDOWN_19, 1 ) ;
 	}
 }
 

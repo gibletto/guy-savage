@@ -437,9 +437,9 @@ ACT_VTABLE const MGS00_DamageObjectMethodTable = {
 	.update = NULL
 } ;
 
-MGS00_ACTION_ENTRY MGS00_PlayerBaseActionTable[ 41 ] ;
-#define MGS00_PlayerActionSet	( &MGS00_PlayerBaseActionTable[ 22 ] )
-#define MGS00_PlayerAuxActions	( &MGS00_PlayerBaseActionTable[ 37 ] )
+MGS00_ACTION_ENTRY MGS00_PlayerBaseActionTable[ MGS00_PLAYER_ACTION_COUNT ] ;
+#define MGS00_PlayerActionSet	( &MGS00_PlayerBaseActionTable[ MGS00_PLAYER_ACTION_BLADE_BASE ] )
+#define MGS00_PlayerAuxActions	( &MGS00_PlayerBaseActionTable[ MGS00_PLAYER_ACTION_AUX_BASE ] )
 static MGS00_ACTION_ENTRY MGS00_PlayerAlternateActionTable[
 	MGS00_PLAYER_ALTERNATE_ACTION_COUNT ] ;
 static MGS00_ACTION_ENTRY MGS00_PlayerInitialActions[
@@ -2513,8 +2513,8 @@ void MGS00_PlayerCommitAction( MGS00_PLAYER *player,
 		if( action < 18 || action == 20 ) return ;
 		special = action == 18 ;
 	}else{
-		if( action < 8 || action == 15 ) return ;
-		special = action == 13 ;
+		if( action < MGS00_PLAYER_WOLF_ACTION_GRAB_08 || action == MGS00_PLAYER_WOLF_ACTION_THROW_15 ) return ;
+		special = action == MGS00_PLAYER_WOLF_ACTION_GRAB_13 ;
 	}
 
 	if( special ){
@@ -3488,6 +3488,16 @@ void MGS00_PlayerUpdateStatus(
 
 	character = &player->character ;
 	damage = &player->damage ;
+	/* Diagnostic: GS_DIAG_FORCE_WOLF starts the wolf transform (action 4)
+	   without needing kills, so headless runs can be captured in wolf form. */
+	if( GS_Environment( "GS_DIAG_FORCE_WOLF" ) != NULL ){
+		static int forcedWolf = 0 ;
+		if( !forcedWolf && ACT_FrameCount >= 180U && player->combat.form == 0 &&
+			character->currentAction != MGS00_PLAYER_ACTION_WOLF_TRANSFORM ){
+			forcedWolf = 1 ;
+			MGS00_CharacterSetAction( character, MGS00_PLAYER_ACTION_WOLF_TRANSFORM, 1 ) ;
+		}
+	}
 	if( ( damage->base.state.flags & MGS00_DAMAGE_HIT_SUPPRESSED ) != 0 ){
 		damage->base.state.flags |= 0x2000U ;
 	}else{
@@ -3632,7 +3642,7 @@ static void player_update_distance_input(
 		delta.vz * delta.vz ;
 	input = player->character.input ;
 	if( lengthSquared > 1440000.0F ){
-		if( player->character.currentAction == 1 ) return ;
+		if( player->character.currentAction == MGS00_PLAYER_ACTION_TRANSITION_01 ) return ;
 		if( ( input->pressedButtons & 1 ) != 0 ) return ;
 		input->currentButtons |= 1 ;
 		return ;
@@ -3790,7 +3800,7 @@ void MGS00_PlayerBeforeAction( MGS00_PLAYER *player )
 		}
 		MGS00_CharacterSetActionTable( character,
 			player_action_tables[ player->combat.requestedForm ] ) ;
-		MGS00_CharacterSetAction( character, 0, 1 ) ;
+		MGS00_CharacterSetAction( character, MGS00_PLAYER_ACTION_GROUND, 1 ) ;
 		limits = &player_action_limits[ player->combat.requestedForm ] ;
 		player->distanceLimit = limits->distance ;
 		if( player->distanceLimit < 0.0F ){
@@ -3845,7 +3855,7 @@ void MGS00_PlayerBeforeAction( MGS00_PLAYER *player )
 	}else if( ( int )player->crossTime > 0 ){
 		timer = ( int )player->crossTime ;
 		if( ( player->stateFlags & 0xf0 ) == 0 ){
-			if( character->currentAction != 0 ) timer -= 5 ;
+			if( character->currentAction != MGS00_PLAYER_ACTION_GROUND ) timer -= 5 ;
 			else timer -= 20 ;
 			player->crossTime = ( u_int )timer ;
 		}
@@ -3908,9 +3918,9 @@ void MGS00_PlayerBeforeAction( MGS00_PLAYER *player )
 	player->stateFlags &= ~( ( u_long )0x3000U ) ;
 	player->stateda8 = 0 ;
 	if( player->combat.form == 0 ){
-		if( character->currentAction != 4 ) player->timerReset = 0 ;
+		if( character->currentAction != MGS00_PLAYER_ACTION_WOLF_TRANSFORM ) player->timerReset = 0 ;
 	}else if( player->combat.form == 1 ){
-		if( character->currentAction != 6 ) player->timerReset = 4 ;
+		if( character->currentAction != MGS00_PLAYER_WOLF_ACTION_REVERT ) player->timerReset = 4 ;
 	}
 }
 
@@ -4125,7 +4135,7 @@ void MGS00_PlayerFinishInput( MGS00_PLAYER *player )
 	if( ( character->flags & ( MGS00_CHAR_DAMAGE_LATCHED | MGS00_CHAR_ATTACK_CONNECTED ) ) != 0 ){
 		tracePreviousTimer = timer ;
 		if( mode == 0 ){
-			if( character->currentAction == 35 ) increment = 340 ;
+			if( character->currentAction == MGS00_PLAYER_ACTION_TORNADO ) increment = 340 ;
 			else increment = 800 ;
 		}else{
 			increment = 300 ;
@@ -4151,7 +4161,7 @@ void MGS00_PlayerFinishInput( MGS00_PLAYER *player )
 				increment ) ;
 		}
 		if( mode == 0 && timer == 20000 ){
-			MGS00_CharacterSetAction( character, 4, 0 ) ;
+			MGS00_CharacterSetAction( character, MGS00_PLAYER_ACTION_WOLF_TRANSFORM, 0 ) ;
 			if( GS_Environment( "GS_TRACE_ATROCIOUS" ) != NULL ){
 				fprintf( stderr, "[atrocious] transform-request frame=%u "
 					"current=%d requested=%d pending=%d lock=%d gate=%d\n",
@@ -4163,14 +4173,14 @@ void MGS00_PlayerFinishInput( MGS00_PLAYER *player )
 	}else if( character->currentAction != 4 &&
 		 ( int )player->wolfMeter > 0 ){
 		timer = ( int )player->wolfMeter ;
-		if( character->currentAction == 0 && character->moveInputNeutral != 0 ){
+		if( character->currentAction == MGS00_PLAYER_ACTION_GROUND && character->moveInputNeutral != 0 ){
 			timer -= mode != 0 ? 80 : 30 ;
 		}else{
 			timer -= mode != 0 ? 10 : 5 ;
 		}
 		player->wolfMeter = ( u_int )timer ;
 		if( timer <= 0 ){
-			if( mode == 1 ) MGS00_CharacterSetAction( character, 6, 0 ) ;
+			if( mode == 1 ) MGS00_CharacterSetAction( character, MGS00_PLAYER_WOLF_ACTION_REVERT, 0 ) ;
 			player->wolfMeter = 0 ;
 		}
 	}
@@ -4269,7 +4279,7 @@ void MGS00_PlayerPostInput( MGS00_PLAYER *player )
 			if( ( player->stateFlags & 0xb0 ) != 0 ){
 				character->actionLock = 1 ;
 			}
-			MGS00_CharacterSetAction( character, 3, 0 ) ;
+			MGS00_CharacterSetAction( character, MGS00_PLAYER_ACTION_TRANSITION_03, 0 ) ;
 			if( ( player->stateFlags & 0x20000000 ) != 0 ){
 				CAM_AttachInitMatrix( &player->attach0,
 					&character->worldMatrix ) ;
@@ -4288,7 +4298,7 @@ void MGS00_PlayerPostInput( MGS00_PLAYER *player )
 		    character->groundBlocked == 0 &&
 		    character->groundLockA == 0 &&
 		    ( player->stateFlags & ( u_long )0x20000100U ) == 0 ){
-			MGS00_CharacterSetAction( character, 2, 0 ) ;
+			MGS00_CharacterSetAction( character, MGS00_PLAYER_ACTION_JUMP, 0 ) ;
 			if( player->stateda8 != 0 ){
 				player->stateFlags |= 0x4000 ;
 			}
@@ -4305,7 +4315,7 @@ void MGS00_PlayerPostInput( MGS00_PLAYER *player )
 		    ( character->groundBlocked == 0 ||
 		      ( player->stateFlags & 0x1000 ) != 0 ) &&
 		    character->groundLockA == 0 && character->groundLockB == 0 ){
-			result = MGS00_CharacterSetAction( character, 1, 1 ) ;
+			result = MGS00_CharacterSetAction( character, MGS00_PLAYER_ACTION_TRANSITION_01, 1 ) ;
 			if( result != 0 ){
 				player->dashDirection.vx = character->moveDirection.vx ;
 				player->dashDirection.vy = character->moveDirection.vy ;
@@ -5503,7 +5513,7 @@ int MGS00_PlayerInit( MGS00_PLAYER *player )
 	player->control.owner = player ;
 	player->character.act =
 		MGS00_PlayerGroundCallback ;
-	MGS00_CharacterSetAction( &player->character, 0, 1 ) ;
+	MGS00_CharacterSetAction( &player->character, MGS00_PLAYER_ACTION_GROUND, 1 ) ;
 
 	serial = COL_NextSerial() ;
 	MGS00_CharacterInitCollision( config->damageRadius,
